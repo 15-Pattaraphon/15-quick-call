@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Call - เบอร์ฉุกเฉิน</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Google Fonts: Bai Jamjuree -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --primary-red: #8d021f;
+            --primary-red-darker: #730219;
+            
+            --light-bg: #fffaf6;
+            --light-text: #212529;
+            --light-card-bg: #ffffff;
+            --light-nav-bg: #ffffff;
+            --light-secondary-text: #6c757d;
+
+            --dark-bg: #121212;
+            --dark-text: #e0e0e0;
+            --dark-card-bg: #1e1e1e;
+            --dark-nav-bg: #1e1e1e;
+            --dark-secondary-text: #adb5bd;
+        }
+
+        body {
+            font-family: 'Bai Jamjuree', sans-serif;
+            background-color: var(--light-bg);
+            color: var(--light-text);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        [data-theme="dark"] body {
+            background-color: var(--dark-bg);
+            color: var(--dark-text);
+        }
+
+        .main-container { max-width: 800px; margin: auto; }
+        .navbar { background-color: var(--light-nav-bg); }
+        [data-theme="dark"] .navbar { background-color: var(--dark-nav-bg); border-bottom: 1px solid #333; }
+        .navbar-brand { font-weight: 700; color: var(--primary-red) !important; }
+        
+        .btn-custom-red { background-color: var(--primary-red); border-color: var(--primary-red); color: white; }
+        .btn-custom-red:hover { background-color: var(--primary-red-darker); border-color: var(--primary-red-darker); color: white; }
+        
+        .card { background-color: var(--light-card-bg); }
+        [data-theme="dark"] .card { background-color: var(--dark-card-bg); border-color: #333; }
+        
+        .card-header-custom { background-color: var(--primary-red); color: white; font-weight: 500; }
+        
+        .auth-container, .settings-container {
+            max-width: 450px;
+            margin: 4rem auto;
+            padding: 2rem;
+            background-color: var(--light-card-bg);
+            border-radius: 0.5rem;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1);
+        }
+        [data-theme="dark"] .auth-container, [data-theme="dark"] .settings-container {
+             background-color: var(--dark-card-bg);
+        }
+
+        .emergency-card { transition: transform 0.2s; }
+        .emergency-card:hover { transform: translateY(-5px); }
+        .phone-link { font-size: 1.2rem; font-weight: 700; color: var(--light-text); text-decoration: none; }
+        [data-theme="dark"] .phone-link { color: var(--dark-text); }
+        .phone-link:hover { color: var(--primary-red); }
+
+        .category-filter .btn { margin-right: 5px; margin-bottom: 5px; }
+        .category-filter .btn.active { background-color: var(--primary-red); color: white; border-color: var(--primary-red); }
+        
+        .text-danger { color: var(--primary-red) !important; }
+        .text-muted { color: var(--light-secondary-text) !important; }
+        [data-theme="dark"] .text-muted { color: var(--dark-secondary-text) !important; }
+
+        .profile-pic-wrapper { position: relative; width: 120px; height: 120px; margin: 0 auto 1.5rem; }
+        .profile-pic { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 3px solid var(--primary-red); }
+        .profile-pic-upload-btn {
+            position: absolute; bottom: 0; right: 5px; width: 32px; height: 32px; background: #fff; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        #profile-pic-input { display: none; }
+        .nav-profile-pic { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; margin-left: 10px; }
+
+        /* Search Bar Styles */
+        #search-input {
+             width: 200px;
+        }
+        #search-mic {
+            color: var(--primary-red);
+            cursor: pointer;
+        }
+        #search-mic.is-listening {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+    </style>
+</head>
+<body>
+    <!-- Main App View -->
+    <div id="app-view" class="d-none">
+        <nav class="navbar navbar-expand-lg shadow-sm">
+            <div class="container-fluid main-container">
+                <a class="navbar-brand" href="#"><i class="bi bi-telephone-fill"></i> Quick Call</a>
+                <div class="d-flex align-items-center">
+                    <!-- Search Elements -->
+                    <div class="search-wrapper d-flex align-items-center me-2">
+                        <input type="search" id="search-input" class="form-control form-control-sm" placeholder="ค้นหา...">
+                        <i id="search-mic" class="bi bi-mic-fill fs-4 ms-2"></i>
+                    </div>
+                    
+                    <button id="logout-btn" class="btn btn-outline-danger ms-3">ออกจากระบบ</button>
+                    <i id="goto-settings" class="bi bi-gear-fill fs-4 ms-3" style="cursor: pointer;"></i>
+                    <img id="nav-profile-pic" src="https://placehold.co/100x100/8d021f/fffaf6?text=Q" class="nav-profile-pic d-none">
+                </div>
+            </div>
+        </nav>
+        <div class="main-container container mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h4">เบอร์โทรฉุกเฉิน (ส่วนกลาง)</h2>
+                <button class="btn btn-custom-red" data-bs-toggle="modal" data-bs-target="#data-modal" id="add-new-btn"><i class="bi bi-plus-circle-fill"></i> เพิ่มเบอร์ใหม่</button>
+            </div>
+            <hr>
+            <div id="category-filter" class="category-filter mb-3"></div>
+            <div id="loading-indicator" class="text-center p-5">
+                 <div class="spinner-border text-danger" role="status"><span class="visually-hidden">Loading...</span></div>
+                <p class="mt-2">กำลังโหลดข้อมูล...</p>
+            </div>
+            <div id="emergency-list" class="row g-3"></div>
+        </div>
+    </div>
+
+    <!-- Settings View -->
+    <div id="settings-view" class="d-none">
+        <div class="settings-container">
+            <div class="d-flex align-items-center mb-4">
+                <i id="back-to-app" class="bi bi-arrow-left fs-4" style="cursor: pointer;"></i>
+                <h3 class="h4 mb-0 ms-3">การตั้งค่า</h3>
+            </div>
+            <form id="settings-form">
+                <div class="profile-pic-wrapper">
+                    <img id="profile-pic-preview" src="https://placehold.co/120x120/8d021f/fffaf6?text=Q" class="profile-pic">
+                    <label for="profile-pic-input" class="profile-pic-upload-btn text-danger"><i class="bi bi-camera-fill"></i></label>
+                    <input type="file" id="profile-pic-input" accept="image/*">
+                </div>
+                <div class="mb-3"><label for="display-name" class="form-label">ชื่อที่แสดง</label><input type="text" class="form-control" id="display-name" placeholder="ชื่อของคุณ"></div>
+                <div class="mb-3">
+                    <label class="form-label">ธีม</label>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="theme-switch">
+                        <label class="form-check-label" for="theme-switch">โหมดมืด (Dark Mode)</label>
+                    </div>
+                </div>
+                <div class="mb-3"><label class="form-label">อีเมล</label><input type="email" class="form-control" id="settings-email" readonly disabled></div>
+                <button type="submit" class="btn btn-custom-red w-100">บันทึกการเปลี่ยนแปลง</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Login & Signup Views -->
+    <div id="login-view" class="d-none">
+        <div class="auth-container">
+            <h2 class="text-center mb-4"><i class="bi bi-telephone-fill text-danger"></i> Quick Call</h2>
+            <h3 class="h5 mb-3 text-center text-muted">เข้าสู่ระบบ</h3>
+            <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
+            <form id="login-form">
+                <div class="mb-3"><label for="login-email" class="form-label">อีเมล</label><input type="email" class="form-control" id="login-email" required></div>
+                <div class="mb-3"><label for="login-password" class="form-label">รหัสผ่าน</label><input type="password" class="form-control" id="login-password" required></div>
+                <button type="submit" class="btn btn-custom-red w-100">เข้าสู่ระบบ</button>
+            </form>
+            <p class="mt-3 text-center">ยังไม่มีบัญชี? <a href="#" id="goto-signup">สมัครสมาชิกที่นี่</a></p>
+        </div>
+    </div>
+    <div id="signup-view" class="d-none">
+        <div class="auth-container">
+            <h2 class="text-center mb-4"><i class="bi bi-telephone-fill text-danger"></i> Quick Call</h2>
+            <h3 class="h5 mb-3 text-center text-muted">สร้างบัญชีใหม่</h3>
+            <div id="signup-error" class="alert alert-danger d-none" role="alert"></div>
+            <form id="signup-form">
+                <div class="mb-3"><label for="signup-email" class="form-label">อีเมล</label><input type="email" class="form-control" id="signup-email" required></div>
+                <div class="mb-3"><label for="signup-age" class="form-label">อายุ</label><input type="number" class="form-control" id="signup-age" min="1" required></div>
+                <div class="mb-3"><label for="signup-password" class="form-label">รหัสผ่าน</label><input type="password" class="form-control" id="signup-password" required></div>
+                <div class="mb-3"><label for="signup-confirm-password" class="form-label">ยืนยันรหัสผ่าน</label><input type="password" class="form-control" id="signup-confirm-password" required></div>
+                <button type="submit" class="btn btn-custom-red w-100">สมัครสมาชิก</button>
+            </form>
+            <p class="mt-3 text-center">มีบัญชีอยู่แล้ว? <a href="#" id="goto-login">เข้าสู่ระบบที่นี่</a></p>
+        </div>
+    </div>
+
+    <!-- Data Modal -->
+    <div class="modal fade" id="data-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">เพิ่ม/แก้ไขข้อมูล</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <form id="data-form">
+                        <input type="hidden" id="edit-id">
+                        <div class="mb-3"><label for="category" class="form-label">หมวดหมู่</label><input type="text" class="form-control" id="category" required></div>
+                        <div class="mb-3"><label for="name" class="form-label">ชื่อหน่วยงาน/สถานที่</label><input type="text" class="form-control" id="name" required></div>
+                        <div class="mb-3"><label for="phone" class="form-label">เบอร์โทรศัพท์</label><input type="tel" class="form-control" id="phone" required></div>
+                        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button><button type="submit" class="btn btn-custom-red">บันทึก</button></div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // ===================================================================================
+        // !!! สำคัญ: อัปเดต Security Rules สำหรับข้อมูลส่วนกลาง !!!
+        // ===================================================================================
+        // เพื่อให้ผู้ใช้ทุกคนสามารถเห็นและแก้ไขข้อมูลเบอร์โทรส่วนกลางได้
+        // คุณต้องอัปเดต Security Rules ใน Firebase Realtime Database ของคุณ
+        //
+        // วิธีแก้ไข:
+        // 1. ไปที่โปรเจกต์ Firebase ของคุณ -> Realtime Database -> Rules
+        // 2. ลบกฎที่มีอยู่ทั้งหมดและวางโค้ด JSON ด้านล่างนี้แทนที่:
+        //
+        // {
+        //   "rules": {
+        //     "users": {
+        //       "$uid": {
+        //         ".read": "$uid === auth.uid",
+        //         ".write": "$uid === auth.uid"
+        //       }
+        //     },
+        //     "public_emergency_numbers": {
+        //       ".read": "auth != null",
+        //       ".write": "auth != null"
+        //     }
+        //   }
+        // }
+        //
+        // 3. คลิก "Publish" เพื่อบันทึกการเปลี่ยนแปลง
+        // กฎนี้จะอนุญาตให้ผู้ใช้ที่ล็อกอินแล้วเท่านั้นที่สามารถอ่านและเขียนข้อมูลในส่วนกลางได้
+        // ===================================================================================
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+        import { getDatabase, ref, onValue, push, remove, update, get, set } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
+        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-storage.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBwA0_4C7oxbMIKkA2g9444TxVFbotP5tA",
+            authDomain: "quick-call-31bac.firebaseapp.com",
+            databaseURL: "https://quick-call-31bac-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "quick-call-31bac",
+            storageBucket: "quick-call-31bac.appspot.com",
+            messagingSenderId: "83254717035",
+            appId: "1:83254717035:web:429b786e9c716c53b19f2e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        const storage = getStorage(app);
+
+        // DOM Elements
+        const allViews = document.querySelectorAll('#app-view, #settings-view, #login-view, #signup-view');
+        const searchInput = document.getElementById('search-input');
+        const searchMic = document.getElementById('search-mic');
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const loginErrorDiv = document.getElementById('login-error');
+        const signupErrorDiv = document.getElementById('signup-error');
+        const gotoSettingsBtn = document.getElementById('goto-settings');
+        const backToAppBtn = document.getElementById('back-to-app');
+        const settingsForm = document.getElementById('settings-form');
+        const themeSwitch = document.getElementById('theme-switch');
+        const profilePicInput = document.getElementById('profile-pic-input');
+        const profilePicPreview = document.getElementById('profile-pic-preview');
+        const navProfilePic = document.getElementById('nav-profile-pic');
+        const displayNameInput = document.getElementById('display-name');
+        const settingsEmailInput = document.getElementById('settings-email');
+        const emergencyList = document.getElementById('emergency-list');
+        const categoryFilterContainer = document.getElementById('category-filter');
+        const dataModal = new bootstrap.Modal(document.getElementById('data-modal'));
+        const dataForm = document.getElementById('data-form');
+
+        let currentUser = null;
+        let numbersRef = null;
+        let userProfileRef = null;
+        let allNumbers = {};
+        let currentCategoryFilter = 'All';
+        let currentSearchTerm = '';
+
+        // --- THEME MANAGEMENT ---
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('quickcall_theme', theme);
+            themeSwitch.checked = (theme === 'dark');
+        }
+        themeSwitch.addEventListener('change', () => applyTheme(themeSwitch.checked ? 'dark' : 'light'));
+        applyTheme(localStorage.getItem('quickcall_theme') || 'light');
+
+        // --- VIEW MANAGEMENT ---
+        function showView(viewId) {
+            allViews.forEach(view => view.classList.add('d-none'));
+            document.getElementById(viewId).classList.remove('d-none');
+        }
+        gotoSettingsBtn.addEventListener('click', () => showView('settings-view'));
+        backToAppBtn.addEventListener('click', () => showView('app-view'));
+        document.getElementById('goto-signup').addEventListener('click', (e) => { e.preventDefault(); showView('signup-view'); });
+        document.getElementById('goto-login').addEventListener('click', (e) => { e.preventDefault(); showView('login-view'); });
+
+        // --- AUTHENTICATION ---
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                // CHANGED: Point to the public path for all users
+                numbersRef = ref(db, 'public_emergency_numbers'); 
+                userProfileRef = ref(db, `users/${currentUser.uid}/profile`);
+                showView('app-view');
+                loadEmergencyNumbers();
+                loadUserProfile();
+            } else {
+                currentUser = null;
+                showView('login-view');
+            }
+        });
+        
+        // --- USER PROFILE & SETTINGS ---
+        async function loadUserProfile() {
+            if (!userProfileRef) return;
+            try {
+                const snapshot = await get(userProfileRef);
+                if (snapshot.exists()) {
+                    const profile = snapshot.val();
+                    displayNameInput.value = profile.displayName || '';
+                    profilePicPreview.src = profile.photoURL || 'https://placehold.co/120x120/8d021f/fffaf6?text=Q';
+                    navProfilePic.src = profile.photoURL || 'https://placehold.co/100x100/8d021f/fffaf6?text=Q';
+                    applyTheme(profile.theme || 'light');
+                }
+            } catch (error) {
+                console.error("เกิดข้อผิดพลาดในการโหลดโปรไฟล์ผู้ใช้:", error.message);
+            } finally {
+                settingsEmailInput.value = currentUser.email;
+                navProfilePic.classList.remove('d-none');
+            }
+        }
+        settingsForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const file = profilePicInput.files[0];
+            let photoURL = profilePicPreview.src;
+            const saveButton = settingsForm.querySelector('button[type="submit"]');
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<span class="spinner-border spinner-border-sm"></span> กำลังบันทึก...';
+            try {
+                if (file) {
+                    const filePath = `profile_pictures/${currentUser.uid}/${file.name}`;
+                    const fileRef = storageRef(storage, filePath);
+                    const uploadResult = await uploadBytes(fileRef, file);
+                    photoURL = await getDownloadURL(uploadResult.ref);
+                }
+                const profileData = {
+                    displayName: displayNameInput.value.trim(),
+                    theme: themeSwitch.checked ? 'dark' : 'light',
+                    photoURL: photoURL
+                };
+                await update(userProfileRef, profileData);
+                alert('บันทึกการตั้งค่าสำเร็จ!');
+                loadUserProfile();
+            } catch (error) {
+                console.error("Error saving settings:", error);
+                alert('เกิดข้อผิดพลาดในการบันทึก');
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = 'บันทึกการเปลี่ยนแปลง';
+            }
+        });
+        profilePicInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => { profilePicPreview.src = event.target.result; };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // --- AUTH FORMS (Login/Signup) ---
+        function showLoginError(message) { loginErrorDiv.textContent = message; loginErrorDiv.classList.remove('d-none'); }
+        function showSignupError(message) { signupErrorDiv.textContent = message; signupErrorDiv.classList.remove('d-none'); }
+        function hideAllErrors() { loginErrorDiv.classList.add('d-none'); signupErrorDiv.classList.add('d-none'); }
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            hideAllErrors();
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (error) {
+                showLoginError('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+            }
+        });
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const confirmPassword = document.getElementById('signup-confirm-password').value;
+            const age = parseInt(document.getElementById('signup-age').value, 10);
+            hideAllErrors();
+            if (!age || age <= 6) {
+                showSignupError('ขออภัย แอปพลิเคชันนี้สำหรับผู้ที่มีอายุ 7 ปีขึ้นไป');
+                return;
+            }
+            if (password !== confirmPassword) {
+                showSignupError("รหัสผ่านไม่ตรงกัน");
+                return;
+            }
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                const initialProfileRef = ref(db, `users/${user.uid}/profile`);
+                await set(initialProfileRef, {
+                    displayName: '', photoURL: '', theme: 'light', age: age
+                });
+            } catch (error) {
+                if (error.code === 'auth/email-already-in-use') {
+                    showSignupError('อีเมลนี้มีผู้ใช้งานแล้ว');
+                } else {
+                    showSignupError('เกิดข้อผิดพลาดในการสมัคร');
+                }
+            }
+        });
+        document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+
+        // --- SEARCH & FILTERING ---
+        searchInput.addEventListener('input', () => {
+            currentSearchTerm = searchInput.value.toLowerCase().trim();
+            applyFiltersAndRender();
+        });
+
+        function applyFiltersAndRender() {
+            emergencyList.innerHTML = '';
+            
+            document.querySelectorAll('#category-filter .btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.category === currentCategoryFilter);
+            });
+
+            const filteredByCategoryKeys = Object.keys(allNumbers).filter(key => 
+                currentCategoryFilter === 'All' || allNumbers[key].category === currentCategoryFilter
+            );
+
+            const finalFilteredKeys = filteredByCategoryKeys.filter(key => {
+                if (!currentSearchTerm) return true;
+                const item = allNumbers[key];
+                const name = (item.name || '').toLowerCase();
+                const category = (item.category || '').toLowerCase();
+                const phone = item.phone || '';
+                return name.includes(currentSearchTerm) || category.includes(currentSearchTerm) || phone.includes(currentSearchTerm);
+            });
+
+            if (finalFilteredKeys.length === 0) {
+                emergencyList.innerHTML = `<div class="col-12"><p class="text-center text-muted mt-4">ไม่พบข้อมูลที่ตรงกัน</p></div>`;
+            } else {
+                finalFilteredKeys.forEach(key => renderNumberCard(key, allNumbers[key]));
+            }
+        }
+
+        // --- VOICE SEARCH (Web Speech API) ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'th-TH';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            searchMic.addEventListener('click', () => {
+                recognition.start();
+                searchMic.classList.add('is-listening');
+            });
+
+            recognition.addEventListener('result', (e) => {
+                const transcript = e.results[0][0].transcript;
+                searchInput.value = transcript;
+                searchInput.dispatchEvent(new Event('input'));
+            });
+
+            recognition.addEventListener('speechend', () => {
+                recognition.stop();
+                searchMic.classList.remove('is-listening');
+            });
+
+            recognition.addEventListener('error', (e) => {
+                console.error('Speech recognition error:', e.error);
+                if (e.error === 'not-allowed') {
+                    alert('การเข้าถึงไมโครโฟนถูกปฏิเสธ กรุณาอนุญาตให้แอปใช้ไมโครโฟนในการตั้งค่าเบราว์เซอร์ของคุณ');
+                } else if (e.error !== 'no-speech') {
+                    alert('เกิดข้อผิดพลาดในการรับเสียง: ' + e.error);
+                }
+                searchMic.classList.remove('is-listening');
+            });
+        } else {
+            searchMic.style.display = 'none';
+            console.log('Speech Recognition is not supported in this browser.');
+        }
+
+        // --- CRUD & DATA LOADING ---
+        function loadEmergencyNumbers() {
+            if (!numbersRef) return;
+            const loadingIndicator = document.getElementById('loading-indicator');
+            loadingIndicator.classList.remove('d-none');
+            emergencyList.classList.add('d-none');
+            
+            const errorCallback = (error) => {
+                console.error("เกิดข้อผิดพลาดในการโหลดเบอร์ฉุกเฉิน:", error.message);
+                loadingIndicator.classList.add('d-none');
+                emergencyList.classList.remove('d-none');
+                emergencyList.innerHTML = `<div class="col-12"><p class="text-center text-danger mt-4">ไม่สามารถโหลดข้อมูลได้ กรุณาตรวจสอบการตั้งค่า Security Rules ใน Firebase</p></div>`;
+            };
+
+            onValue(numbersRef, (snapshot) => {
+                allNumbers = snapshot.exists() ? snapshot.val() : {};
+                const categories = [...new Set(Object.values(allNumbers).map(item => item.category.trim()).filter(Boolean))];
+                renderCategoryButtons(categories);
+                applyFiltersAndRender();
+                
+                loadingIndicator.classList.add('d-none');
+                emergencyList.classList.remove('d-none');
+            }, errorCallback);
+        }
+
+        function renderCategoryButtons(categories) {
+            categoryFilterContainer.innerHTML = '';
+            const allBtn = document.createElement('button');
+            allBtn.className = 'btn btn-outline-secondary active';
+            allBtn.textContent = 'ทั้งหมด';
+            allBtn.dataset.category = 'All';
+            categoryFilterContainer.appendChild(allBtn);
+
+            categories.sort().forEach(category => {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-outline-secondary';
+                btn.textContent = category;
+                btn.dataset.category = category;
+                categoryFilterContainer.appendChild(btn);
+            });
+            
+            categoryFilterContainer.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    currentCategoryFilter = e.target.dataset.category;
+                    applyFiltersAndRender();
+                }
+            });
+        }
+
+        function renderNumberCard(key, data) {
+            const cardCol = document.createElement('div');
+            cardCol.className = 'col-md-6 col-lg-4';
+            cardCol.innerHTML = `
+                <div class="card h-100 shadow-sm emergency-card">
+                    <div class="card-header card-header-custom">${data.category || 'ไม่มีหมวดหมู่'}</div>
+                    <div class="card-body">
+                        <h5 class="card-title">${data.name || 'ไม่มีชื่อ'}</h5>
+                        <p class="card-text">
+                            <a href="tel:${data.phone}" class="phone-link"><i class="bi bi-telephone"></i> ${data.phone || 'ไม่มีเบอร์'}</a>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0 text-end">
+                        <button class="btn btn-sm btn-outline-primary edit-btn"><i class="bi bi-pencil-fill"></i> แก้ไข</button>
+                        <button class="btn btn-sm btn-outline-danger delete-btn"><i class="bi bi-trash-fill"></i> ลบ</button>
+                    </div>
+                </div>`;
+            emergencyList.appendChild(cardCol);
+            cardCol.querySelector('.edit-btn').addEventListener('click', () => handleEdit(key, data));
+            cardCol.querySelector('.delete-btn').addEventListener('click', () => handleDelete(key));
+        }
+        dataForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const data = {
+                category: document.getElementById('category').value.trim(),
+                name: document.getElementById('name').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+            };
+            const id = document.getElementById('edit-id').value;
+            // CHANGED: Point to the public path for all users
+            const refPath = ref(db, `public_emergency_numbers/${id || push(numbersRef).key}`);
+            update(refPath, data).then(() => dataModal.hide());
+        });
+        function handleEdit(key, data) {
+            const form = document.getElementById('data-form');
+            form.querySelector('#edit-id').value = key;
+            form.querySelector('#category').value = data.category;
+            form.querySelector('#name').value = data.name;
+            form.querySelector('#phone').value = data.phone;
+            dataModal.show();
+        }
+        function handleDelete(key) {
+            if (confirm('คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลนี้?')) {
+                // CHANGED: Point to the public path for all users
+                remove(ref(db, `public_emergency_numbers/${key}`));
+            }
+        }
+        document.getElementById('add-new-btn').addEventListener('click', () => {
+            document.getElementById('data-form').reset();
+            document.getElementById('edit-id').value = '';
+        });
+
+    </script>
+</body>
+</html>
+
